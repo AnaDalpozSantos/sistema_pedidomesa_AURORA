@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel do Caixa — Comandas e Mesas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/operacao.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/storage-service.js" defer></script>
+  <script src="js/caixa.js" defer></script>
+</head>
+<body>
+  <header class="op-topbar">
+    <div class="container op-topbar-inner">
+      <div>
+        <span class="op-eyebrow">Frente de Caixa &amp; Salão</span>
+        <h1 id="pos-store-name">Caixa — Brasa Urbana</h1>
+      </div>
+
+      <div class="op-topbar-actions">
+        <button type="button" class="btn-manual-order" id="btn-open-manual">
+          + Lançar Pedido Manual (Garçom)
+        </button>
+        <a href="cozinha.html" class="btn-nav-link">Painel Cozinha &rarr;</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Resumo rápido do salão -->
+  <section class="pos-summary-bar">
+    <div class="container pos-metrics">
+      <div class="metric-card">
+        <span>Mesas ocupadas</span>
+        <strong id="pos-open-tables">0</strong>
+      </div>
+      <div class="metric-card">
+        <span>Contas aguardando caixa</span>
+        <strong id="pos-closing-tables" class="text-alert">0</strong>
+      </div>
+      <div class="metric-card">
+        <span>Total em aberto no salão</span>
+        <strong id="pos-total-revenue" class="text-brand">R$ 0,00</strong>
+      </div>
+    </div>
+  </section>
+
+  <main class="container op-main">
+    <h2 class="section-heading">Mapa de Mesas e Comandas</h2>
+    <div class="pos-tables-grid" id="pos-tables-grid"></div>
+  </main>
+
+  <!-- ================= MODAL 1: CONFERÊNCIA E FECHAMENTO DA MESA ================= -->
+  <div class="modal-overlay" id="pos-table-modal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h2 id="pos-modal-title">Comanda — Mesa 01</h2>
+          <span id="pos-modal-status" class="pos-status-sub">Mesa ocupada</span>
+        </div>
+        <button type="button" class="modal-close" id="pos-modal-close">&times;</button>
+      </div>
+
+      <div class="modal-body" id="pos-modal-orders"></div>
+
+      <div class="modal-footer-pos">
+        <div class="pos-total-row">
+          <span>Total acumulado para pagamento:</span>
+          <strong id="pos-modal-total">R$ 0,00</strong>
+        </div>
+
+        <div class="pos-modal-buttons">
+          <button type="button" class="btn-secondary-op" id="btn-pos-add-manual">
+            + Adicionar item nesta mesa
+          </button>
+          <button type="button" class="btn-release-table" id="btn-pos-release-table">
+            Confirmar pagamento e liberar mesa
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: LANÇAMENTO MANUAL (GARÇOM / BALCÃO) ================= -->
+  <div class="modal-overlay" id="manual-order-modal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h2>Lançar Pedido Manual</h2>
+          <span class="pos-status-sub">Envia direto para a cozinha e soma na comanda da mesa</span>
+        </div>
+        <button type="button" class="modal-close" id="manual-close">&times;</button>
+      </div>
+
+      <form id="manual-order-form" class="modal-body">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="manual-mesa">Mesa *</label>
+            <select id="manual-mesa" required></select>
+          </div>
+
+          <div class="field">
+            <label for="manual-qty">Quantidade *</label>
+            <input type="number" id="manual-qty" min="1" value="1" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="manual-item">Produto do Cardápio *</label>
+          <select id="manual-item" required></select>
+        </div>
+
+        <div class="field">
+          <label>Adicionais (opcional)</label>
+          <div id="manual-extras-list" class="manual-extras-box"></div>
+        </div>
+
+        <div class="field">
+          <label for="manual-obs">Observações para a cozinha</label>
+          <input
+            type="text"
+            id="manual-obs"
+            placeholder="Ex.: Sem cebola, ponto da carne..."
+          />
+        </div>
+
+        <div class="manual-submit-row">
+          <button type="button" class="btn-secondary-op" id="manual-cancel">Cancelar</button>
+          <button type="submit" class="btn-primary-op">Enviar para cozinha e comanda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="op-toast"></div>
+</body>
+</html>

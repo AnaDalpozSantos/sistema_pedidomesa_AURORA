@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel Administrativo — Gestão do Sistema</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/admin.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/storage-service.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</head>
+<body>
+  <!-- ================= LOGIN ================= -->
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="auth-badge">Área Exclusiva do Lojista</span>
+        <h1>Painel Administrativo</h1>
+        <p>Gerencie cardápio, preços, itens esgotados e os links de QR Code das mesas.</p>
+      </div>
+
+      <div class="demo-credentials-box" id="demo-credentials-box" hidden>
+        <strong>Acesso de Demonstração (AURORA):</strong>
+        <span>E-mail: <code id="demo-email-hint"></code></span>
+        <span>Senha: <code id="demo-pass-hint"></code></span>
+        <button type="button" class="btn-fill-demo" id="btn-fill-demo">Preencher dados de teste</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="field">
+          <label for="login-email">E-mail de acesso</label>
+          <input type="email" id="login-email" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Entrar no Painel</button>
+        <button type="button" class="link-btn" id="btn-open-recovery">Esqueci minha senha</button>
+      </form>
+
+      <form id="recovery-form" class="auth-form" hidden>
+        <div class="field">
+          <label for="recovery-email">E-mail cadastrado</label>
+          <input type="email" id="recovery-email" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Enviar link de recuperação</button>
+        <button type="button" class="link-btn" id="btn-back-login">&larr; Voltar para o login</button>
+      </form>
+
+      <p class="auth-message" id="auth-message"></p>
+      <p class="powered-by">Tecnologia <strong>AURORA Estúdio Digital</strong></p>
+    </div>
+  </section>
+
+  <!-- ================= PAINEL AUTENTICADO ================= -->
+  <div class="admin-app" id="admin-app" hidden>
+    <header class="admin-topbar">
+      <div class="container topbar-inner">
+        <div>
+          <span class="topbar-eyebrow">Administração Geral</span>
+          <h1 id="admin-store-name">Brasa Urbana</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <a href="cozinha.html" target="_blank" class="btn btn-outline btn-sm">Cozinha &nearr;</a>
+          <a href="caixa.html" target="_blank" class="btn btn-outline btn-sm">Caixa &nearr;</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="admin-tabs-bar">
+      <div class="container admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="itens">
+          Cardápio (<span id="count-itens">0</span>)
+        </button>
+        <button type="button" class="admin-tab" data-tab="adicionais">
+          Adicionais (<span id="count-extras">0</span>)
+        </button>
+        <button type="button" class="admin-tab" data-tab="mesas">
+          QR Codes das Mesas
+        </button>
+      </div>
+    </nav>
+
+    <main class="container admin-main">
+      <!-- ABA 1: ITENS -->
+      <section class="tab-panel active" id="panel-itens">
+        <div class="panel-header">
+          <div>
+            <h2>Produtos e Disponibilidade</h2>
+            <p>Pause itens esgotados ou edite preços com atualização imediata nas mesas.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-novo-item">+ Novo item</button>
+        </div>
+
+        <div class="admin-items-list" id="admin-items-list"></div>
+      </section>
+
+      <!-- ABA 2: ADICIONAIS -->
+      <section class="tab-panel" id="panel-adicionais" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Adicionais Disponíveis</h2>
+            <p>Opções extras exibidas nas mesas e no lançamento manual do garçom.</p>
+          </div>
+        </div>
+
+        <form class="extra-form-card" id="extra-form">
+          <div class="extra-form-grid">
+            <div class="field">
+              <label for="extra-nome">Nome do adicional</label>
+              <input type="text" id="extra-nome" placeholder="Ex.: Bacon extra" required />
+            </div>
+            <div class="field">
+              <label for="extra-preco">Valor (R$)</label>
+              <input type="number" id="extra-preco" step="0.50" min="0" placeholder="6.00" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Adicionar</button>
+          </div>
+        </form>
+
+        <div class="extras-admin-list" id="extras-admin-list"></div>
+      </section>
+
+      <!-- ABA 3: LINKS E QR CODES DAS MESAS -->
+      <section class="tab-panel" id="panel-mesas" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Links Individuais por Mesa (QR Code)</h2>
+            <p>Cada link abaixo abre o cardápio já travado na respectiva mesa do salão.</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="btn-reset-demo" hidden>
+            Restaurar dados padrão da demo
+          </button>
+        </div>
+
+        <div class="mesas-links-grid" id="mesas-links-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL NOVO / EDITAR ITEM -->
+  <div class="modal-overlay" id="item-editor-modal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2 id="editor-title">Cadastrar Item</h2>
+        <button type="button" class="modal-close" id="editor-close">&times;</button>
+      </div>
+
+      <form id="item-editor-form" class="editor-form">
+        <input type="hidden" id="item-id" />
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="item-nome">Nome do item *</label>
+            <input type="text" id="item-nome" required />
+          </div>
+          <div class="field">
+            <label for="item-categoria">Categoria *</label>
+            <select id="item-categoria" required></select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="item-preco">Preço (R$) *</label>
+            <input type="number" id="item-preco" step="0.10" min="0" required />
+          </div>
+          <div class="field">
+            <label for="item-foto-file">Foto (otimizada automaticamente)</label>
+            <input type="file" id="item-foto-file" accept="image/*" />
+            <input type="hidden" id="item-foto-url" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="item-desc">Descrição resumida *</label>
+          <textarea id="item-desc" rows="2" required></textarea>
+        </div>
+
+        <div class="field">
+          <label for="item-ingredientes">Ingredientes (um por linha)</label>
+          <textarea id="item-ingredientes" rows="3"></textarea>
+        </div>
+
+        <div class="switches-group">
+          <label class="switch-row">
+            <input type="checkbox" id="item-permite-extras" checked />
+            <span>Permitir adicionais neste item</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="item-esgotado" />
+            <span>Marcar como Esgotado</span>
+          </label>
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" class="btn btn-outline" id="editor-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar e publicar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="admin-toast"></div>
+</body>
+</html>

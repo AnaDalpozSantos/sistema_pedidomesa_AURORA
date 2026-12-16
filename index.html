@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cardápio na Mesa — Pedido via QR Code</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/storage-service.js" defer></script>
+  <script src="js/cliente.js" defer></script>
+</head>
+<body>
+  <!-- ================= TOPO DA MESA ================= -->
+  <header class="store-header">
+    <div class="container header-inner">
+      <div class="header-top-row">
+        <div class="brand-row">
+          <div class="brand-logo" id="brand-logo">BU</div>
+          <div>
+            <h1 id="store-name">Brasa Urbana</h1>
+            <p class="brand-tagline" id="store-tagline">Pedido direto da sua mesa</p>
+          </div>
+        </div>
+
+        <!-- Botão da Comanda / Status em tempo real -->
+        <button type="button" class="btn-comanda" id="btn-abrir-comanda">
+          <span>Minha Comanda</span>
+          <span class="comanda-count" id="comanda-badge-count">0</span>
+        </button>
+      </div>
+
+      <!-- Identificação automática da mesa pelo QR Code -->
+      <div class="mesa-bar">
+        <div class="mesa-indicator">
+          <span class="pulse-dot"></span>
+          <span>Você está na <strong id="mesa-label">Mesa 01</strong></span>
+        </div>
+        <button type="button" class="btn-trocar-mesa" id="btn-trocar-mesa" hidden>
+          Trocar mesa (Demo)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Aviso caso o cliente já tenha encerrado a comanda -->
+  <div class="closed-tab-banner" id="closed-tab-banner" hidden>
+    <div class="container">
+      <strong>Comanda encerrada!</strong> Dirija-se ao caixa informando a
+      <span id="closed-banner-mesa">Mesa 01</span> para realizar o pagamento.
+    </div>
+  </div>
+
+  <!-- ================= BUSCA E CATEGORIAS FIXAS ================= -->
+  <div class="sticky-controls">
+    <div class="container">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Buscar lanche ou ingrediente..."
+          autocomplete="off"
+        />
+        <button type="button" class="clear-search" id="clear-search" hidden>&times;</button>
+      </div>
+
+      <nav class="category-tabs" id="category-tabs"></nav>
+    </div>
+  </div>
+
+  <!-- ================= LISTAGEM DO CARDÁPIO ================= -->
+  <main class="container main-content">
+    <div id="menu-container"></div>
+
+    <div class="empty-state" id="empty-state" hidden>
+      <h3>Nenhum item encontrado</h3>
+      <p>Não encontramos nada com "<strong id="empty-term"></strong>".</p>
+      <button type="button" class="btn-primary-pill" id="btn-reset-search">Ver todo o cardápio</button>
+    </div>
+  </main>
+
+  <!-- ================= BARRA FLUTUANTE DO CARRINHO ================= -->
+  <div class="floating-cart" id="floating-cart" hidden>
+    <div class="container">
+      <button type="button" class="floating-cart-btn" id="btn-open-cart">
+        <span class="cart-pill-qty" id="cart-count">1</span>
+        <span class="cart-pill-label">Ver carrinho e enviar</span>
+        <strong class="cart-pill-total" id="cart-total">R$ 0,00</strong>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 1: PERSONALIZAR ITEM + OBSERVAÇÕES ================= -->
+  <div class="modal-overlay" id="item-modal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" id="modal-close">&times;</button>
+
+      <div class="modal-media">
+        <img id="modal-img" src="" alt="" />
+        <div class="modal-badges" id="modal-badges"></div>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-header-info">
+          <h2 id="modal-title"></h2>
+          <span class="modal-base-price" id="modal-base-price"></span>
+        </div>
+        <p class="modal-short-desc" id="modal-desc"></p>
+
+        <div class="modal-block">
+          <h3>Ingredientes</h3>
+          <ul class="ingredients-list" id="modal-ingredients"></ul>
+        </div>
+
+        <div class="modal-block" id="modal-extras-section">
+          <div class="extras-header">
+            <h3>Adicionais</h3>
+            <span>Opcional</span>
+          </div>
+          <div class="extras-list" id="modal-extras"></div>
+        </div>
+
+        <!-- Campo de observações para a cozinha -->
+        <div class="modal-block">
+          <label for="modal-obs" class="obs-label">
+            Observações para a cozinha (opcional)
+          </label>
+          <textarea
+            id="modal-obs"
+            rows="2"
+            placeholder="Ex.: Sem cebola, carne ao ponto, mandar maionese à parte..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer-action">
+        <div class="qty-control">
+          <button type="button" id="qty-minus" aria-label="Diminuir">&minus;</button>
+          <span id="item-qty">1</span>
+          <button type="button" id="qty-plus" aria-label="Aumentar">+</button>
+        </div>
+
+        <button type="button" class="btn-add-order" id="btn-add-cart">
+          <span>Adicionar</span>
+          <strong id="modal-total-price">R$ 0,00</strong>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: CARRINHO E ENVIO PARA COZINHA ================= -->
+  <div class="modal-overlay" id="cart-modal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-top-header">
+        <div>
+          <h2>Seu Pedido</h2>
+          <span class="sheet-subtitle" id="cart-mesa-title">Mesa 01 • Envio direto para a cozinha</span>
+        </div>
+        <button type="button" class="sheet-close-btn" id="cart-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="cart-items-list" class="cart-list"></div>
+        <p id="cart-empty-msg" class="center-muted" hidden>Seu carrinho está vazio.</p>
+      </div>
+
+      <div class="modal-footer" id="cart-footer">
+        <div class="total-summary">
+          <span>Total deste envio</span>
+          <strong id="cart-final-total">R$ 0,00</strong>
+        </div>
+        <button type="button" class="btn-send-kitchen" id="btn-send-order">
+          Enviar pedido para a cozinha &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: MINHA COMANDA & STATUS EM TEMPO REAL ================= -->
+  <div class="modal-overlay" id="comanda-modal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-top-header">
+        <div>
+          <h2>Comanda da Mesa</h2>
+          <span class="sheet-subtitle" id="comanda-mesa-title">Mesa 01 • Acompanhamento ao vivo</span>
+        </div>
+        <button type="button" class="sheet-close-btn" id="comanda-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="comanda-closed-box" id="comanda-closed-alert" hidden>
+          <strong>Conta solicitada!</strong>
+          <p>Sua comanda já foi enviada ao caixa. Apresente-se no balcão informando o número da sua mesa para concluir o pagamento.</p>
+        </div>
+
+        <div id="comanda-orders-list" class="comanda-orders-list"></div>
+        <p id="comanda-empty-msg" class="center-muted">
+          Nenhum pedido enviado nesta mesa ainda. Escolha seus itens no cardápio!
+        </p>
+      </div>
+
+      <div class="modal-footer" id="comanda-footer" hidden>
+        <div class="total-summary">
+          <span>Total acumulado da mesa</span>
+          <strong id="comanda-grand-total">R$ 0,00</strong>
+        </div>
+        <button type="button" class="btn-close-tab" id="btn-close-tab">
+          Encerrar comanda e pagar no caixa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: SELETOR DE MESA (APENAS MODO DEMO) ================= -->
+  <div class="modal-overlay" id="mesa-modal" aria-hidden="true">
+    <div class="modal-sheet modal-compact" role="dialog" aria-modal="true">
+      <div class="sheet-top-header">
+        <div>
+          <h2>Simular QR Code de Mesa</h2>
+          <span class="sheet-subtitle">Escolha qual mesa você deseja testar agora</span>
+        </div>
+        <button type="button" class="sheet-close-btn" id="mesa-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="mesa-grid" id="mesa-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="client-toast"></div>
+</body>
+</html>

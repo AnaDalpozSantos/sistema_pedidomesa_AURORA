@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel da Cozinha — Fila de Pedidos</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/operacao.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/storage-service.js" defer></script>
+  <script src="js/cozinha.js" defer></script>
+</head>
+<body>
+  <header class="op-topbar">
+    <div class="container op-topbar-inner">
+      <div>
+        <span class="op-eyebrow">Monitor de Produção • KDS</span>
+        <h1 id="kds-store-name">Cozinha — Brasa Urbana</h1>
+      </div>
+
+      <div class="op-topbar-actions">
+        <span class="live-clock" id="kds-clock">00:00</span>
+        <button type="button" class="btn-sound" id="btn-toggle-sound">
+          🔔 <span id="sound-status-text">Som Ativo</span>
+        </button>
+        <a href="caixa.html" class="btn-nav-link">Ir para o Caixa &rarr;</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filtros por etapa de preparo -->
+  <div class="op-filters-bar">
+    <div class="container kds-tabs">
+      <button type="button" class="kds-tab active" data-filter="ativos">
+        Em Andamento (<span id="count-ativos">0</span>)
+      </button>
+      <button type="button" class="kds-tab" data-filter="recebido">
+        Novos / Recebidos (<span id="count-recebido">0</span>)
+      </button>
+      <button type="button" class="kds-tab" data-filter="preparo">
+        Em Preparo (<span id="count-preparo">0</span>)
+      </button>
+      <button type="button" class="kds-tab" data-filter="entregue">
+        Prontos / Entregues (<span id="count-entregue">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <main class="container op-main">
+    <div class="kds-grid" id="kds-orders-grid"></div>
+
+    <div class="op-empty-state" id="kds-empty" hidden>
+      <h2>Nenhum pedido nesta fila</h2>
+      <p>Assim que um cliente enviar um pedido da mesa, ele aparecerá aqui instantaneamente.</p>
+    </div>
+  </main>
+
+  <div class="toast" id="op-toast"></div>
+</body>
+</html>
